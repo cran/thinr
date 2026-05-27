@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Choosing a thinning method</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Choosing a thinning method</h1>
+
+
+
+<p>Thinning reduces a binary shape to a one-pixel-wide centerline that
+preserves topology. Several algorithms exist; they differ in how
+aggressively they erode pixels, how well they preserve corners, and how
+fast they run. This vignette gives a short guide to choosing among the
+algorithms <code>thinr</code> provides.</p>
+<div id="whats-implemented" class="section level2">
+<h2>What’s implemented</h2>
+<table>
+<colgroup>
+<col width="13%" />
+<col width="38%" />
+<col width="48%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Reference</th>
+<th>Approach</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>zhang_suen</code></td>
+<td>Zhang &amp; Suen (1984)</td>
+<td>2 sub-iterations, mixed-direction products</td>
+</tr>
+<tr class="even">
+<td><code>guo_hall</code></td>
+<td>Guo &amp; Hall (1989)</td>
+<td>2 sub-iterations, conditions tuned for diagonals</td>
+</tr>
+<tr class="odd">
+<td><code>lee</code></td>
+<td>Lee, Kashyap &amp; Chu (1994), 2-D</td>
+<td>4 directional sub-iterations + Euler-invariance</td>
+</tr>
+<tr class="even">
+<td><code>k3m</code></td>
+<td>Saeed et al. (2010)</td>
+<td>6 phases of progressively permissive removal</td>
+</tr>
+<tr class="odd">
+<td><code>hilditch</code></td>
+<td>parallel form (Rutovitz-style)</td>
+<td>Single pass with look-ahead crossing-number check</td>
+</tr>
+<tr class="even">
+<td><code>opta</code></td>
+<td>Naccache &amp; Shinghal (1984)</td>
+<td>Safe-point thinning (SPTA)</td>
+</tr>
+<tr class="odd">
+<td><code>holt</code></td>
+<td>Holt, Stewart, Clint &amp; Perrott (1987)</td>
+<td>One subcycle with edge information on neighbours</td>
+</tr>
+</tbody>
+</table>
+<p><code>zhang_suen</code> is the default and matches
+<code>EBImage::thinImage()</code> behavior. The <code>thinImage()</code>
+wrapper is provided as a drop-in replacement.</p>
+<p><code>lee</code> is a 2-D adaptation of Lee’s original 3-D algorithm.
+The 3-D case (volumetric thinning) is not implemented in this
+release.</p>
+<p>The <code>hilditch</code> method implements the <em>parallel
+form</em> commonly cited as “Hilditch” in modern image-processing
+surveys; Hilditch’s 1969 paper actually describes a sequential algorithm
+with within-pass deletion tracking and a different crossing-number
+definition. See Lam, Lee &amp; Suen (1992) for the relationship between
+the two.</p>
+<p>The K3M lookup tables <code>A_0 … A_5</code> are reproduced from
+Saeed et al. (2010), Section 3.3, page 327. OPTA’s safe-point boolean
+expression and Holt’s condition <code>H</code> are taken from the
+original papers; the Lam-Lee-Suen 1992 survey was used as
+cross-reference and one transcription error in Holt’s middle clause
+(north vs east) was corrected against the original.</p>
+</div>
+<div id="a-quick-visual-comparison" class="section level2">
+<h2>A quick visual comparison</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># A &#39;V&#39; shape — exercises diagonal preservation</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>make_v <span class="ot">&lt;-</span> <span class="cf">function</span>() {</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">11</span>, <span class="dv">11</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">5</span>)) {</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>    m[<span class="dv">2</span> <span class="sc">+</span> k, <span class="dv">2</span> <span class="sc">+</span> k] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>    m[<span class="dv">2</span> <span class="sc">+</span> k, <span class="dv">10</span> <span class="sc">-</span> k] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>    m[<span class="dv">3</span> <span class="sc">+</span> k, <span class="dv">2</span> <span class="sc">+</span> k] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>    m[<span class="dv">3</span> <span class="sc">+</span> k, <span class="dv">10</span> <span class="sc">-</span> k] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  }</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  m</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>}</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">make_v</span>()</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>v</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    1    0    0    0    0    0    0    0     1     0</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    1    1    0    0    0    0    0    1     1     0</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    1    1    0    0    0    1    1     0     0</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    1    1    0    1    1    0     0     0</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    1    0    1    0    0     0     0</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">thin</span>(v, <span class="at">method =</span> <span class="st">&quot;zhang_suen&quot;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">thin</span>(v, <span class="at">method =</span> <span class="st">&quot;guo_hall&quot;</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    1    0    0    0    0    0    0    0     1     0</span></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    1    0    0    0    0    0    0    1     0     0</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    1    0    0    0    0    1    0     0     0</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    1    0    0    1    0    0     0     0</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    1    0    0    0     0     0</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    0    1    0    0    0     0     0</span></span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    1    0    1    0    0     0     0</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">thin</span>(v, <span class="at">method =</span> <span class="st">&quot;hilditch&quot;</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">thin</span>(v, <span class="at">method =</span> <span class="st">&quot;k3m&quot;</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    0    1    0    1    0    0     0     0</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    0    1    0    0     0     0</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">thin</span>(v, <span class="at">method =</span> <span class="st">&quot;holt&quot;</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    0    0    1    1    1    0    0     0     0</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; [10,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="co">#&gt; [11,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<p>The thinning algorithms produce broadly similar skeletons on this V —
+they all collapse the two diagonal strokes to single lines and meet at
+the bottom. Differences show up on more complex shapes:</p>
+<ul>
+<li><code>zhang_suen</code> is the most aggressive on simple
+shapes.</li>
+<li><code>guo_hall</code> and <code>k3m</code> preserve corners
+marginally better.</li>
+<li><code>hilditch</code> has the look-ahead crossing-number check,
+which gives different connectivity properties at junctions.</li>
+<li><code>holt</code> uses edge information about neighbouring pixels
+rather than a crossing-number check on the central pixel; it is
+specifically designed to preserve 2-pixel-wide lines.</li>
+</ul>
+</div>
+<div id="when-to-use-which" class="section level2">
+<h2>When to use which</h2>
+<ul>
+<li><strong><code>zhang_suen</code></strong> — the default. Most
+predictable behavior. Use for general purpose thinning and for
+compatibility with code that previously used
+<code>EBImage::thinImage()</code>.</li>
+<li><strong><code>guo_hall</code></strong> — try this if your skeletons
+have lots of diagonal features and Zhang-Suen is breaking them at
+corners.</li>
+<li><strong><code>lee</code></strong> — when you want directional
+processing (four sub-iterations per pass, one per cardinal direction).
+Sometimes produces cleaner skeletons on asymmetric inputs.</li>
+<li><strong><code>k3m</code></strong> — strongest corner preservation in
+published comparative studies, at the cost of being slower (six phases
+per outer iteration vs. two for Zhang-Suen).</li>
+<li><strong><code>hilditch</code></strong> — well-cited historical
+algorithm; the look-ahead crossing-number check makes its connectivity
+slightly different from the other parallel algorithms.</li>
+<li><strong><code>opta</code></strong> — one-pass safe-point algorithm.
+Its <code>N2</code> condition protects two-4-adjacent-pixel diagonal
+patterns, which can leave stray pixels at bar corners (a documented
+property of SPTA).</li>
+<li><strong><code>holt</code></strong> — when 2-pixel-wide lines should
+be preserved. The algorithm uses edge information from neighbouring
+pixels in a 5x5 window, allowing a single subcycle.</li>
+</ul>
+</div>
+<div id="medial-axis-transform" class="section level2">
+<h2>Medial axis transform</h2>
+<p>The thinning algorithms above all produce binary 1-pixel-wide
+skeletons without width information. For tasks where local thickness
+matters, use <code>medial_axis()</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">9</span>, <span class="dv">11</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>m[<span class="dv">3</span><span class="sc">:</span><span class="dv">7</span>, <span class="dv">3</span><span class="sc">:</span><span class="dv">9</span>] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span>      <span class="co"># 5x7 solid rectangle</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="fu">medial_axis</span>(m)</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    1    1    0    0    0    1    1     0     0</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    1    1    1    0    1    1    1     0     0</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    1    1    1    1    1    0     0     0</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    1    1    1    0    1    1    1     0     0</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    1    1    0    0    0    1    1     0     0</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">medial_axis</span>(m, <span class="at">return_distance =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>result<span class="sc">$</span>skeleton</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    1    1    0    0    0    1    1     0     0</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    1    1    1    0    1    1    1     0     0</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    0    1    1    1    1    1    0     0     0</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    1    1    1    0    1    1    1     0     0</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    1    1    0    0    0    1    1     0     0</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="fu">round</span>(result<span class="sc">$</span>distance, <span class="dv">3</span>)</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt;       [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11]</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt;  [1,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;  [2,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt;  [3,]    0    0    1    1    1    1    1    1    1     0     0</span></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt;  [4,]    0    0    1    2    2    2    2    2    1     0     0</span></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt;  [5,]    0    0    1    2    3    3    3    2    1     0     0</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt;  [6,]    0    0    1    2    2    2    2    2    1     0     0</span></span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt;  [7,]    0    0    1    1    1    1    1    1    1     0     0</span></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt;  [8,]    0    0    0    0    0    0    0    0    0     0     0</span></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt;  [9,]    0    0    0    0    0    0    0    0    0     0     0</span></span></code></pre></div>
+<p>The distance is the Euclidean distance from each foreground pixel to
+the nearest background pixel.</p>
+</div>
+<div id="distance-transform" class="section level2">
+<h2>Distance transform</h2>
+<p><code>distance_transform()</code> exposes the distance transform
+itself as a stand-alone utility, with a choice of metric:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="dv">5</span>, <span class="dv">5</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>m[<span class="dv">1</span>, <span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="dv">0</span><span class="dt">L</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="fu">distance_transform</span>(m, <span class="at">metric =</span> <span class="st">&quot;manhattan&quot;</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3] [,4] [,5]</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; [1,]    0    1    2    3    4</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt; [2,]    1    2    3    4    5</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co">#&gt; [3,]    2    3    4    5    6</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; [4,]    3    4    5    6    7</span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; [5,]    4    5    6    7    8</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="fu">distance_transform</span>(m, <span class="at">metric =</span> <span class="st">&quot;chessboard&quot;</span>)</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;      [,1] [,2] [,3] [,4] [,5]</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; [1,]    0    1    2    3    4</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; [2,]    1    1    2    3    4</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; [3,]    2    2    2    3    4</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt; [4,]    3    3    3    3    4</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt; [5,]    4    4    4    4    4</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">distance_transform</span>(m, <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span>), <span class="dv">3</span>)</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt;      [,1]  [,2]  [,3]  [,4]  [,5]</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt; [1,]    0 1.000 2.000 3.000 4.000</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt; [2,]    1 1.414 2.236 3.162 4.123</span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt; [3,]    2 2.236 2.828 3.606 4.472</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt; [4,]    3 3.162 3.606 4.243 5.000</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt; [5,]    4 4.123 4.472 5.000 5.657</span></span></code></pre></div>
+<p>The Euclidean implementation uses the linear-time separable algorithm
+of Felzenszwalb and Huttenlocher (2012); the others use the classical
+Rosenfeld and Pfaltz (1968) two-pass sweep.</p>
+</div>
+<div id="inputs-and-outputs" class="section level2">
+<h2>Inputs and outputs</h2>
+<p><code>thin()</code>, <code>medial_axis()</code>, and
+<code>thinImage()</code> accept logical, integer, and numeric matrices.
+Non-zero values are foreground. The return matrix matches the storage
+mode of the input — logical in, logical out; integer in, integer out;
+numeric in, numeric out.</p>
+<p><code>distance_transform()</code> always returns a numeric
+matrix.</p>
+<p>Higher-dimensional arrays (e.g. 3-D volumes) are not yet
+supported.</p>
+</div>
+<div id="performance" class="section level2">
+<h2>Performance</h2>
+<p>A simple <code>bench::mark()</code> comparison on a moderate image
+(illustrative):</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">library</span>(bench)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="dv">200</span>, <span class="dv">200</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>m[<span class="dv">50</span><span class="sc">:</span><span class="dv">150</span>, <span class="dv">50</span><span class="sc">:</span><span class="dv">150</span>] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span>  <span class="co"># solid square</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>bench<span class="sc">::</span><span class="fu">mark</span>(</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>  <span class="at">zs       =</span> <span class="fu">thin</span>(m, <span class="at">method =</span> <span class="st">&quot;zhang_suen&quot;</span>),</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  <span class="at">gh       =</span> <span class="fu">thin</span>(m, <span class="at">method =</span> <span class="st">&quot;guo_hall&quot;</span>),</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">hild     =</span> <span class="fu">thin</span>(m, <span class="at">method =</span> <span class="st">&quot;hilditch&quot;</span>),</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="at">k3m      =</span> <span class="fu">thin</span>(m, <span class="at">method =</span> <span class="st">&quot;k3m&quot;</span>),</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="at">ma       =</span> <span class="fu">medial_axis</span>(m),</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="at">dt_eucl  =</span> <span class="fu">distance_transform</span>(m, <span class="at">metric =</span> <span class="st">&quot;euclidean&quot;</span>),</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="at">iterations =</span> <span class="dv">5</span>,</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>  <span class="at">check =</span> <span class="cn">FALSE</span></span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>)</span></code></pre></div>
+<p>All thinning algorithms are <code>O(iterations × pixels)</code>.
+Constant factors are smallest for <code>zhang_suen</code> and
+<code>guo_hall</code>; <code>holt</code> and <code>k3m</code> are the
+most expensive because of their look-aheads. The Euclidean distance
+transform is <code>O(pixels)</code> via Felzenszwalb-Huttenlocher;
+medial axis is <code>O(pixels)</code> since it just adds a single linear
+pass over the DT.</p>
+<p>For 200×200 images all algorithms finish in a few milliseconds on
+modern hardware.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<div id="thinning" class="section level3">
+<h3>Thinning</h3>
+<ul>
+<li>Zhang, T. Y. &amp; Suen, C. Y. (1984). A fast parallel algorithm for
+thinning digital patterns. <em>Communications of the ACM</em>, 27(3),
+236–239. </li>
+<li>Guo, Z. &amp; Hall, R. W. (1989). Parallel thinning with
+two-subiteration algorithms. <em>Communications of the ACM</em>, 32(3),
+359–373. </li>
+<li>Lee, T.-C., Kashyap, R. L., &amp; Chu, C.-N. (1994). Building
+skeleton models via 3-D medial surface axis thinning algorithms.
+<em>CVGIP: Graphical Models and Image Processing</em>, 56(6), 462–478.
+</li>
+<li>Saeed, K., Tabędzki, M., Rybnik, M., &amp; Adamski, M. (2010). K3M:
+A universal algorithm for image skeletonization and a review of thinning
+techniques. <em>International Journal of Applied Mathematics and
+Computer Science</em>, 20(2), 317–335. </li>
+<li>Hilditch, C. J. (1969). Linear skeletons from square cupboards. In
+B. Meltzer &amp; D. Michie (Eds.), <em>Machine Intelligence 4</em>
+(pp. 403–420). Edinburgh University Press.</li>
+<li>Naccache, N. J. &amp; Shinghal, R. (1984). An investigation into the
+skeletonization approach of Hilditch. <em>Pattern Recognition</em>,
+17(3), 279–284.</li>
+<li>Holt, C. M., Stewart, A., Clint, M., &amp; Perrott, R. H. (1987). An
+improved parallel thinning algorithm. <em>Communications of the
+ACM</em>, 30(2), 156–160. </li>
+</ul>
+</div>
+<div id="survey" class="section level3">
+<h3>Survey</h3>
+<ul>
+<li>Lam, L., Lee, S.-W., &amp; Suen, C. Y. (1992). Thinning
+methodologies — a comprehensive survey. <em>IEEE Transactions on Pattern
+Analysis and Machine Intelligence</em>, 14(9), 869–885. </li>
+</ul>
+</div>
+<div id="medial-axis-and-distance-transform" class="section level3">
+<h3>Medial axis and distance transform</h3>
+<ul>
+<li>Blum, H. (1967). A transformation for extracting new descriptors of
+shape. In <em>Models for the Perception of Speech and Visual Form</em>
+(pp. 362–380). MIT Press.</li>
+<li>Felzenszwalb, P. F. &amp; Huttenlocher, D. P. (2012). Distance
+transforms of sampled functions. <em>Theory of Computing</em>, 8(19),
+415–428. </li>
+<li>Rosenfeld, A. &amp; Pfaltz, J. L. (1968). Distance functions on
+digital pictures. <em>Pattern Recognition</em>, 1(1), 33–61. </li>
+</ul>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
