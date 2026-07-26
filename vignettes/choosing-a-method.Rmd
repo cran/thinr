@@ -29,7 +29,7 @@ Thinning reduces a binary shape to a one-pixel-wide centerline that preserves to
 | `opta`        | Naccache & Shinghal (1984)               | Safe-point thinning (SPTA)                          |
 | `holt`        | Holt, Stewart, Clint & Perrott (1987)    | One subcycle with edge information on neighbours    |
 
-`zhang_suen` is the default and matches `EBImage::thinImage()` behavior. The `thinImage()` wrapper is provided as a drop-in replacement.
+`zhang_suen` is the default.
 
 `lee` is a 2-D adaptation of Lee's original 3-D algorithm. The 3-D case (volumetric thinning) is not implemented in this release.
 
@@ -84,13 +84,33 @@ The thinning algorithms produce broadly similar skeletons on this V — they all
 
 ## When to use which
 
-- **`zhang_suen`** — the default. Most predictable behavior. Use for general purpose thinning and for compatibility with code that previously used `EBImage::thinImage()`.
-- **`guo_hall`** — try this if your skeletons have lots of diagonal features and Zhang-Suen is breaking them at corners.
+- **`zhang_suen`** — the default. Most predictable behavior. Use for general purpose thinning. One caveat: an *isolated* 2×2 block is erased entirely (see "Small isolated blobs" below).
+- **`guo_hall`** — try this if your skeletons have lots of diagonal features and Zhang-Suen is breaking them at corners. Keeps one pixel of an isolated 2×2 block where Zhang-Suen erases it.
 - **`lee`** — when you want directional processing (four sub-iterations per pass, one per cardinal direction). Sometimes produces cleaner skeletons on asymmetric inputs.
 - **`k3m`** — strongest corner preservation in published comparative studies, at the cost of being slower (six phases per outer iteration vs. two for Zhang-Suen).
 - **`hilditch`** — well-cited historical algorithm; the look-ahead crossing-number check makes its connectivity slightly different from the other parallel algorithms.
 - **`opta`** — one-pass safe-point algorithm. Its `N2` condition protects two-4-adjacent-pixel diagonal patterns, which can leave stray pixels at bar corners (a documented property of SPTA).
 - **`holt`** — when 2-pixel-wide lines should be preserved. The algorithm uses edge information from neighbouring pixels in a 5x5 window, allowing a single subcycle.
+
+### Small isolated blobs
+
+The methods disagree on the smallest shapes. An isolated 2×2 block is the
+notable case: all four of its pixels pass the Zhang-Suen deletion gate in the
+same sub-iteration, so the default method erases the block completely, while
+Guo-Hall keeps one pixel.
+
+```{r}
+block <- matrix(0L, 6, 6)
+block[3:4, 3:4] <- 1L
+sum(thin(block, method = "zhang_suen"))  # 0 — the block is erased
+sum(thin(block, method = "guo_hall"))    # 1 — one pixel survives
+```
+
+This matters when a mask can contain tiny blobs — a marker remnant, a
+dotted-line dash, a speck left after segmentation. If such blobs must not
+vanish, use `guo_hall` (or filter blobs by size before thinning) rather than
+the default. Larger isolated shapes (3×3 and up) survive under every method;
+only the 2×2 block is fully erased.
 
 ## Medial axis transform
 
@@ -126,7 +146,7 @@ The Euclidean implementation uses the linear-time separable algorithm of Felzens
 
 ## Inputs and outputs
 
-`thin()`, `medial_axis()`, and `thinImage()` accept logical, integer, and numeric matrices. Non-zero values are foreground. The return matrix matches the storage mode of the input — logical in, logical out; integer in, integer out; numeric in, numeric out.
+`thin()` and `medial_axis()` accept logical, integer, and numeric matrices. Non-zero values are foreground. The return matrix matches the storage mode of the input — logical in, logical out; integer in, integer out; numeric in, numeric out.
 
 `distance_transform()` always returns a numeric matrix.
 

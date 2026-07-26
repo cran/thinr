@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Correctness properties: edge handling, connectivity, and boundary cases</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Correctness properties: edge handling,
+connectivity, and boundary cases</h1>
+
+
+
+<div id="scope" class="section level2">
+<h2>Scope</h2>
+<p>The published thinning algorithms — Zhang–Suen, Guo–Hall, OPTA/SPTA,
+Hilditch, Holt, Lee, K3M — are defined pixel-locally: each pass
+classifies a foreground pixel as deletable from its 8-neighbourhood
+alone. That local definition leaves three things unstated that any
+<em>implementation</em> must nonetheless decide, because real images
+exercise all three:</p>
+<ol style="list-style-type: decimal">
+<li>what happens to pixels on the image border, where the
+8-neighbourhood spills outside the matrix;</li>
+<li>whether the deletion <em>order</em> within a pass preserves
+connectivity for thin (two-pixel-wide) structures;</li>
+<li>what a distance transform reports when there is no background pixel
+to measure to.</li>
+</ol>
+<p>None of these is a new algorithm. They are the boundary conditions
+the papers assume away, and getting them wrong produces skeletons that
+are locally plausible but globally wrong. This vignette states the
+guarantees <code>thinr</code> makes, why they follow from the methods
+rather than departing from them, and how each is tested. They hold
+<strong>uniformly across all seven thinning methods</strong> (and, for
+§3, across all three distance metrics), so they are documented once here
+rather than per method.</p>
+<p>This is a note on implementation correctness, not a new method. Where
+an earlier version of <code>thinr</code> deviated from a published
+algorithm, the guarantees below describe the <em>restoration</em> of the
+paper’s behaviour, not an extension of it.</p>
+</div>
+<div id="edge-handling-shapes-that-touch-the-frame" class="section level2">
+<h2>1. Edge handling: shapes that touch the frame</h2>
+<p>Every kernel reads an 8-neighbourhood, so a border pixel has
+neighbours that lie outside the matrix. The simplest implementation —
+iterate over interior pixels <code>2..(n-1)</code> only — never even
+considers a border pixel for deletion. A shape that touches the frame
+then keeps a two- or three-pixel-thick ridge along that edge, silently
+violating the one-pixel-wide contract that is the entire point of
+thinning.</p>
+<p>The papers do not intend the frame to armour the object: they are
+written for a shape drawn on an unbounded background. <code>thinr</code>
+reproduces that by surrounding the image with a one-pixel background
+margin before thinning and cropping it back afterward, so a shape is
+skeletonised <strong>identically whether or not it touches the
+border</strong>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># A 3-pixel-thick horizontal bar flush against the top edge.</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>bar_top <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="at">nrow =</span> <span class="dv">5</span>, <span class="at">ncol =</span> <span class="dv">9</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>bar_top[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, ] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co"># The same bar one row in from the edge.</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>bar_interior <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="at">nrow =</span> <span class="dv">5</span>, <span class="at">ncol =</span> <span class="dv">9</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>bar_interior[<span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>, ] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co"># Both thin to a single-pixel line, and to the same number of pixels.</span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">thin</span>(bar_top))</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">thin</span>(bar_interior))</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; [1] 6</span></span></code></pre></div>
+<p>Because thinning only removes pixels, an image supplied with a
+one-pixel background margin must come back with that margin still clear
+— a property that is cheap to assert for every method:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>methods <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;zhang_suen&quot;</span>, <span class="st">&quot;guo_hall&quot;</span>, <span class="st">&quot;lee&quot;</span>, <span class="st">&quot;k3m&quot;</span>,</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>             <span class="st">&quot;hilditch&quot;</span>, <span class="st">&quot;opta&quot;</span>, <span class="st">&quot;holt&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">vapply</span>(methods, <span class="cf">function</span>(m) {</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  out <span class="ot">&lt;-</span> <span class="fu">thin</span>(bar_top, <span class="at">method =</span> m)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="co"># No foreground survives more than one pixel thick on the top edge.</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="fu">max</span>(<span class="fu">colSums</span>(out[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, , <span class="at">drop =</span> <span class="cn">FALSE</span>])) <span class="sc">&lt;=</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>}, <span class="fu">logical</span>(<span class="dv">1</span>))</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; zhang_suen   guo_hall        lee        k3m   hilditch       opta       holt </span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt;       TRUE       TRUE       TRUE       TRUE       TRUE       TRUE       TRUE</span></span></code></pre></div>
+</div>
+<div id="connectivity-thin-strokes-must-not-fragment" class="section level2">
+<h2>2. Connectivity: thin strokes must not fragment</h2>
+<p>A thinning pass may delete many pixels, and it must not delete so
+many that a connected object falls apart. The classic failure is a
+two-pixel-wide stroke: if both edges of the stroke are judged deletable
+against the <em>same</em> pre-pass snapshot and removed together, the
+middle vanishes and the stroke collapses into disconnected
+fragments.</p>
+<p>The parallel algorithms avoid this with sub-iterations (Zhang–Suen
+and Guo–Hall alternate two passes with complementary conditions), and
+the sequential algorithms avoid it by making each deletion visible
+before the opposing side is tested. OPTA/SPTA is the sequential case:
+Naccache &amp; Shinghal’s formulation performs two raster scans per
+cycle precisely so that removing one side of a stroke is seen before the
+other side is considered. An implementation that instead evaluates all
+four contour directions against one frozen snapshot and deletes in a
+single batch is faster to write but <em>is not the published
+algorithm</em> — and it fragments exactly the two-pixel strokes the
+method was designed to preserve.</p>
+<p><code>thinr</code>’s guarantee is the one the methods provide:
+<strong>an object that starts as a single 8-connected component thins to
+a single 8-connected component.</strong> A two-pixel-wide bar thins to a
+connected one-pixel line.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># 8-connected component count.</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>n_components <span class="ot">&lt;-</span> <span class="cf">function</span>(m) {</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  m <span class="ot">&lt;-</span> m <span class="sc">!=</span> <span class="dv">0</span></span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  lab <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="fu">nrow</span>(m), <span class="fu">ncol</span>(m))</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  k <span class="ot">&lt;-</span> <span class="dv">0</span><span class="dt">L</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="cf">for</span> (i <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(m))) <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">ncol</span>(m))) {</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="cf">if</span> (m[i, j] <span class="sc">&amp;&amp;</span> lab[i, j] <span class="sc">==</span> <span class="dv">0</span><span class="dt">L</span>) {</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>      k <span class="ot">&lt;-</span> k <span class="sc">+</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>      stack <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">c</span>(i, j))</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>      lab[i, j] <span class="ot">&lt;-</span> k</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>      <span class="cf">while</span> (<span class="fu">length</span>(stack)) {</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>        p <span class="ot">&lt;-</span> stack[[<span class="fu">length</span>(stack)]]</span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>        stack[[<span class="fu">length</span>(stack)]] <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>        <span class="cf">for</span> (di <span class="cf">in</span> <span class="sc">-</span><span class="dv">1</span><span class="sc">:</span><span class="dv">1</span>) <span class="cf">for</span> (dj <span class="cf">in</span> <span class="sc">-</span><span class="dv">1</span><span class="sc">:</span><span class="dv">1</span>) {</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>          r <span class="ot">&lt;-</span> p[<span class="dv">1</span>] <span class="sc">+</span> di</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>          cc <span class="ot">&lt;-</span> p[<span class="dv">2</span>] <span class="sc">+</span> dj</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>          <span class="cf">if</span> (r <span class="sc">&gt;=</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span> r <span class="sc">&lt;=</span> <span class="fu">nrow</span>(m) <span class="sc">&amp;&amp;</span> cc <span class="sc">&gt;=</span> <span class="dv">1</span> <span class="sc">&amp;&amp;</span> cc <span class="sc">&lt;=</span> <span class="fu">ncol</span>(m) <span class="sc">&amp;&amp;</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>                m[r, cc] <span class="sc">&amp;&amp;</span> lab[r, cc] <span class="sc">==</span> <span class="dv">0</span><span class="dt">L</span>) {</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>            lab[r, cc] <span class="ot">&lt;-</span> k</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>            stack[[<span class="fu">length</span>(stack) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">c</span>(r, cc)</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>          }</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>        }</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>      }</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>    }</span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>  }</span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a>  k</span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a>}</span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co"># A 2-pixel-thick, 9-pixel-long bar: one component in, one component out.</span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a>bar2 <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">0</span><span class="dt">L</span>, <span class="at">nrow =</span> <span class="dv">6</span>, <span class="at">ncol =</span> <span class="dv">13</span>)</span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a>bar2[<span class="dv">3</span><span class="sc">:</span><span class="dv">4</span>, <span class="dv">3</span><span class="sc">:</span><span class="dv">11</span>] <span class="ot">&lt;-</span> <span class="dv">1</span><span class="dt">L</span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="fu">vapply</span>(methods, <span class="cf">function</span>(m) <span class="fu">n_components</span>(<span class="fu">thin</span>(bar2, <span class="at">method =</span> m)),</span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a>       <span class="fu">integer</span>(<span class="dv">1</span>))</span>
+<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a><span class="co">#&gt; zhang_suen   guo_hall        lee        k3m   hilditch       opta       holt </span></span>
+<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a><span class="co">#&gt;          1          1          1          1          1          1          1</span></span></code></pre></div>
+<p>Every method returns <code>1</code>: the stroke stays connected.
+(Before this guarantee was enforced, OPTA returned the four corner
+pixels of the bar — four disconnected components — a good example of a
+locally-valid, globally-broken skeleton.)</p>
+</div>
+<div id="distance-transform-with-no-background-pixel" class="section level2">
+<h2>3. Distance transform with no background pixel</h2>
+<p><code>distance_transform()</code> reports, for each foreground pixel,
+the distance to the nearest background pixel. When the image is
+<em>entirely</em> foreground there is no such pixel, and the only
+consistent answer is that the distance is unbounded. All three metrics
+return <code>Inf</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>solid <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="at">nrow =</span> <span class="dv">4</span>, <span class="at">ncol =</span> <span class="dv">4</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">vapply</span>(<span class="fu">c</span>(<span class="st">&quot;euclidean&quot;</span>, <span class="st">&quot;manhattan&quot;</span>, <span class="st">&quot;chessboard&quot;</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>       <span class="cf">function</span>(mt) <span class="fu">unique</span>(<span class="fu">as.vector</span>(<span class="fu">distance_transform</span>(solid, <span class="at">metric =</span> mt))),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>       <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt;  euclidean  manhattan chessboard </span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt;        Inf        Inf        Inf</span></span></code></pre></div>
+<p>A finite sentinel here (for example “one more than the image
+diagonal”) would be indistinguishable from a genuine large distance and
+would poison any downstream comparison or medial-axis threshold.
+<code>Inf</code> is both the mathematically correct value and what
+<code>EBImage::distmap()</code> returns, so the two are interchangeable
+on this boundary case. Note also that only pixels count as background:
+the region outside the matrix is <strong>not</strong> an implicit
+background border, so a fully-foreground image does not measure distance
+to the frame.</p>
+</div>
+<div id="invalid-input-fails-loudly" class="section level2">
+<h2>4. Invalid input fails loudly</h2>
+<p>Thinning and distance transforms are defined on <code>{0, 1}</code>
+images. An <code>NA</code> is neither foreground nor background, and
+silently coercing it (to <code>0</code>, say) would change the skeleton
+or the distance field without warning. <code>thinr</code> rejects
+<code>NA</code> input with an error at the coercion boundary rather than
+guessing:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="dt">L</span>, <span class="at">nrow =</span> <span class="dv">3</span>, <span class="at">ncol =</span> <span class="dv">3</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>m[<span class="dv">2</span>, <span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="cn">NA</span></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="fu">thin</span>(m)</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a><span class="co">#&gt; Error in `as_binary_matrix()`:</span></span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="co">#&gt; ! thinr does not accept NA values in a binary image. Recode NAs to 0 (background) or 1 (foreground) first.</span></span></code></pre></div>
+<p>This matches <code>EBImage</code>’s own contract for
+<code>distmap()</code> (<code>&#39;x&#39; shouldn&#39;t contain any NAs</code>).</p>
+</div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Property</th>
+<th>Guarantee</th>
+<th>Applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Edge handling</td>
+<td>shapes touching the frame thin as if interior</td>
+<td>all 7 thinning methods</td>
+</tr>
+<tr class="even">
+<td>Connectivity</td>
+<td>one component in → one component out; 2px strokes stay
+connected</td>
+<td>all 7 thinning methods</td>
+</tr>
+<tr class="odd">
+<td>Empty background</td>
+<td>fully-foreground image → <code>Inf</code> everywhere</td>
+<td>all 3 distance metrics</td>
+</tr>
+<tr class="even">
+<td>Invalid input</td>
+<td><code>NA</code> rejected with an error, never coerced</td>
+<td><code>thin()</code>, <code>distance_transform()</code>,
+<code>medial_axis()</code></td>
+</tr>
+</tbody>
+</table>
+<p>These are correctness boundary conditions, uniform across the
+toolkit, consistent with the published methods, and each pinned by a
+test in the package suite.</p>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<p>Naccache, N. J., &amp; Shinghal, R. (1984). SPTA: A proposed
+algorithm for thinning binary patterns. <em>IEEE Transactions on
+Systems, Man, and Cybernetics</em>, SMC-14(3), 409–418.</p>
+<p>Zhang, T. Y., &amp; Suen, C. Y. (1984). A fast parallel algorithm for
+thinning digital patterns. <em>Communications of the ACM</em>, 27(3),
+236–239.</p>
+<p>Felzenszwalb, P. F., &amp; Huttenlocher, D. P. (2012). Distance
+transforms of sampled functions. <em>Theory of Computing</em>, 8(19),
+415–428.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

@@ -36,6 +36,12 @@ thin(v, method = "k3m")
 thin(v, method = "holt")
 
 ## -----------------------------------------------------------------------------
+block <- matrix(0L, 6, 6)
+block[3:4, 3:4] <- 1L
+sum(thin(block, method = "zhang_suen"))  # 0 — the block is erased
+sum(thin(block, method = "guo_hall"))    # 1 — one pixel survives
+
+## -----------------------------------------------------------------------------
 m <- matrix(0L, 9, 11)
 m[3:7, 3:9] <- 1L      # 5x7 solid rectangle
 medial_axis(m)
